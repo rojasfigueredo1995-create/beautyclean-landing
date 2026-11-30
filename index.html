@@ -720,31 +720,26 @@ footer .logo{color:#fff;font-size:30px}
 @media (max-width:400px){.bdet{grid-template-columns:1fr}.bdimg{max-width:220px}}
 
 /* oferta en el checkout y botones de pago */
-.bump{display:flex;flex-direction:column;align-items:stretch;gap:0;border:3px solid #000;background:#FFFBF2;border-radius:20px;padding:0;overflow:hidden;cursor:pointer;box-shadow:0 0 0 4px #E9C97A,0 16px 36px rgba(0,0,0,.18)}
-.bump.on{box-shadow:0 0 0 4px #000,0 16px 36px rgba(0,0,0,.18)}
-.bump .bk{display:flex;align-items:center;justify-content:center;gap:9px;background:#000;color:#F2D58B;font-size:14.5px;font-weight:800;letter-spacing:1.5px;text-align:center;padding:13px 12px}
+.bump{display:flex;flex-direction:column;align-items:stretch;gap:0;border:2px solid #8A5B4D;background:#FBF7F0;border-radius:18px;padding:0;overflow:hidden;cursor:pointer;box-shadow:0 10px 28px rgba(138,91,77,.16)}
+.bump.on{border-color:#000;box-shadow:0 10px 28px rgba(0,0,0,.14)}
+.bump .bk{display:block;background:#8A5B4D;color:#fff;font-size:13px;font-weight:700;letter-spacing:1.6px;text-align:center;padding:10px 12px}
+.bump.on .bk{background:#000}
 .bump .bimg{position:relative;display:block;width:100%;aspect-ratio:16/11;background:#F3F1ED;overflow:hidden}
 .bump .bimg img{width:100%;height:100%;object-fit:cover;display:block}
-.bump .bpct{position:absolute;left:12px;top:12px;width:92px;height:92px;border-radius:50%;background:#C62828;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-9deg);box-shadow:0 8px 18px rgba(198,40,40,.4);border:3px solid #fff}
-.bump .bpct b{display:block;font-size:29px;font-weight:800;line-height:1;color:#fff;letter-spacing:-1px}
-.bump .bpct small{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;margin-top:2px}
-.bump .bsave{position:absolute;right:12px;bottom:12px;background:#F2D58B;color:#000;font-size:15.5px;font-weight:800;letter-spacing:.1px;border-radius:999px;padding:9px 16px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
-.bump .btx{display:flex;flex-direction:column;gap:11px;min-width:0;padding:16px 16px 4px}
-.bump b{display:block;font-weight:600;font-size:23px;color:#000;line-height:1.18;letter-spacing:-.3px}.bump b strong{font-weight:800;white-space:nowrap;color:#C62828}
-.bump .bcmp{display:flex;flex-direction:column;border:2px solid #000;border-radius:14px;background:#fff;overflow:hidden}
+.bump .bsave{position:absolute;right:12px;top:12px;background:#000;color:#fff;font-size:14px;font-weight:700;letter-spacing:.2px;border-radius:999px;padding:8px 14px}
+.bump .btx{display:flex;flex-direction:column;gap:10px;min-width:0;padding:16px 16px 4px}
+.bump b{display:block;font-weight:500;font-size:22px;color:#000;line-height:1.2;letter-spacing:-.3px}.bump b strong{font-weight:700;white-space:nowrap}
+.bump .bcmp{display:flex;flex-direction:column;border:1px solid #E4D9C8;border-radius:12px;background:#fff;overflow:hidden}
 .bump .bcmp .r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;font-size:15px;color:#625D58}
-.bump .bcmp .r s{color:#8A8580;font-size:17px;white-space:nowrap;text-decoration-thickness:2px;text-decoration-color:#C62828}
-.bump .bcmp .r.now{background:#F2D58B;border-top:2px solid #000;color:#000;font-weight:700;font-size:15.5px}
-.bump .bcmp .r.now strong{font-size:30px;font-weight:800;letter-spacing:-.6px;white-space:nowrap;color:#000}
+.bump .bcmp .r s{color:#8A8580;font-size:16px;white-space:nowrap}
+.bump .bcmp .r.now{background:#F5EFE3;border-top:1px solid #E4D9C8;color:#000;font-weight:600}
+.bump .bcmp .r.now strong{font-size:24px;font-weight:700;letter-spacing:-.4px;white-space:nowrap}
 .bump .bwhy{font-size:14px;color:#625D58;line-height:1.45}
-.bump .bnow{font-size:13.5px;font-weight:600;color:#000;line-height:1.4}
-.bump .bcta{position:relative;display:flex;align-items:center;justify-content:center;min-height:62px;margin:12px 16px 16px;border-radius:31px;background:#C62828;color:#fff;font-weight:800;font-size:16.5px;letter-spacing:.05em;text-align:center;padding:8px 14px;box-shadow:0 8px 20px rgba(198,40,40,.35);animation:bpulse 1.9s ease-out infinite}
-@keyframes bpulse{0%{box-shadow:0 8px 20px rgba(198,40,40,.35),0 0 0 0 rgba(198,40,40,.55)}70%,100%{box-shadow:0 8px 20px rgba(198,40,40,.35),0 0 0 14px rgba(198,40,40,0)}}
-.bump.on .bcta{background:#fff;color:#000;border:2px solid #000;letter-spacing:.01em;font-weight:600;box-shadow:none;animation:none}
-@media (prefers-reduced-motion:reduce){.bump .bcta{animation:none}}
+.bump .bcta{position:relative;display:flex;align-items:center;justify-content:center;min-height:58px;margin:12px 16px 16px;border-radius:29px;background:#000;color:#fff;font-weight:700;font-size:15.5px;letter-spacing:.05em;text-align:center;padding:8px 14px}
+.bump.on .bcta{background:#fff;color:#000;border:2px solid #000;letter-spacing:.01em;font-weight:600}
 .bump .bcta span,.bump .bcmp .r span{color:inherit;font-size:inherit}
 .bump .bcta input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.bump .bcta:has(input:focus-visible){outline:3px solid #000;outline-offset:3px}
+.bump .bcta:has(input:focus-visible){outline:3px solid #8A5B4D;outline-offset:3px}
 @media (min-width:700px){.bump{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-areas:"k k" "i t" "i c"}.bump .bk{grid-area:k}.bump .bimg{grid-area:i;aspect-ratio:auto;height:100%;min-height:240px}.bump .btx{grid-area:t}.bump .bcta{grid-area:c;align-self:end}}
 .cotot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #E4E3E1;padding-top:12px;font-variant-numeric:tabular-nums}
 .telchk{display:flex;align-items:flex-start;gap:9px;margin:0;padding:11px 13px;border:1px solid #E4E3E1;border-radius:10px;background:#F7F5F1;font-size:13.5px;line-height:1.45;color:#2B2926}.telchk[hidden]{display:none}.telchk svg{flex:none;width:18px;height:18px;margin-top:1px}.telchk b{font-weight:600;color:#000;white-space:nowrap}
@@ -2112,9 +2107,9 @@ function viewCheckout(app){
   if(bid){ const bp=byId[bid], base=bumpBase(), nm=bp.short||bp.name, aparte=packPrice(bp,1), ahorro=aparte-BUMP.price;
     /* Oferta del pedido: grande y clara. Los dos precios son reales: lo que sale comprado aparte y lo que sale sumado a este pedido. */
     const bl=el("label","bump"); bl.htmlFor="cBump"; bl.classList.toggle("on",bump);
-    { const k=el("span","bk"); k.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v8h14v-8M12 8v12M12 8c-2-4-6-3-5-1 .6 1.2 3 1 5 1zM12 8c2-4 6-3 5-1-.6 1.2-3 1-5 1z"/></svg>'; k.append(document.createTextNode("OFERTA SOLO EN ESTE PEDIDO")); bl.append(k); }
+    bl.append(el("span","bk","OFERTA SOLO EN ESTE PEDIDO"));
     const th=el("span","bimg"); { const im=el("img"); im.alt=nm; if(typeof sceneInto==="function"&&PACKS.has(bid)) sceneInto(im,bid,"card",0,0,true); else im.src=bid+"-0.jpg"; th.append(im); }
-    if(ahorro>0){ const pct=Math.floor(ahorro/aparte*100); const pc=el("span","bpct"); pc.append(el("b",null,"−"+pct+"%"), el("small",null,"menos")); pc.setAttribute("aria-label",pct+" por ciento menos"); th.append(pc, el("span","bsave","Ahorrás "+gs(ahorro))); }
+    if(ahorro>0) th.append(el("span","bsave","Ahorrás "+gs(ahorro)));
     const tx=el("span","btx");
     const t=el("b"); t.append(document.createTextNode("Sumá "+nm+" por solo "), el("strong",null,gs(BUMP.price))); tx.append(t);
     const cmp=el("span","bcmp");
@@ -2122,7 +2117,6 @@ function viewCheckout(app){
       const r2=el("span","r now"); r2.append(el("span",null,"Sumándolo a este pedido"), el("strong",null,gs(BUMP.price))); cmp.append(r1,r2); }
     tx.append(cmp);
     tx.append(el("span","bwhy",(base?"Combina con tu "+(base.short||base.name)+". ":"")+BUMPS[bid].why+" Te llega en el mismo paquete."));
-    tx.append(el("span","bnow","Este precio vale solo si lo sumás ahora, antes de confirmar tu pedido."));
     const cta=el("span","bcta"), cb=el("input"), ct=el("span"); cb.type="checkbox"; cb.id="cBump"; cb.checked=bump;
     const lab=()=>{ ct.textContent=bump?"✓ Sumado a tu pedido · Tocá para quitarlo":"SÍ, SUMARLO POR "+gs(BUMP.price).toUpperCase(); };
     cb.addEventListener("change",()=>{ bump=cb.checked; bl.classList.toggle("on",bump); lab(); drawSum(); }); lab(); cta.append(cb,ct);
