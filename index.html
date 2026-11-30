@@ -2105,7 +2105,11 @@ const BUMPS={
 const BUMP_FOR={retinol:"althea147",celimax:"althea147",pdrn:"althea147",althea147:"pdrn",althea345:"pdrn",manchas:"pdrn",beevenom:"balsamo",balsamo:"beevenom",cepillo:"beevenom",lipshot:"pestanas",base:"lipshot",pestanas:"lipshot",ojos:"pestanas"};
 function bumpPick(){ const ids=cart.map(l=>l.id); for(const l of cart){ const b=BUMP_FOR[l.id]; if(b&&!ids.includes(b)&&byId[b]) return b; } return Object.keys(BUMPS).find(b=>!ids.includes(b)&&byId[b])||null; }
 function bumpBase(){ const l=cart.find(l=>BUMP_FOR[l.id]===bumpPick()); return l?byId[l.id]:null; }
-const BUMP={get id(){ return bumpPick(); },price:50000};
+/* Precio de la oferta: el que tiene ese producto en la tienda (así la página nunca muestra otro precio que el que se cobra);
+   si la tienda todavía no respondió, el de esta lista. Las ofertas solo se muestran en el checkout, sobre un pedido ya armado. */
+const BUMP_P={pdrn:129000}, BUMP_DEF=70000;
+function bumpPrice(k){ k=k||bumpPick(); try{ const m=typeof TDS!=="undefined"&&TDS.map&&TDS.map["bump-"+k], it=m&&m.item, v=it&&Number(it.salePrice||it.price); if(v>0) return v; }catch(e){} return BUMP_P[k]||BUMP_DEF; }
+const BUMP={get id(){ return bumpPick(); },get price(){ return bumpPrice(); }};
 function viewCheckout(app){
   setHeader(true);
   if(!cart.length){ const s=el("section","sec gut"); s.append(el("p","empty","Tu carrito está vacío.")); const b=el("button","addbtn","Ver productos"); b.style.maxWidth="320px"; b.addEventListener("click",()=>go("productos")); s.append(b); app.append(s); return; }
