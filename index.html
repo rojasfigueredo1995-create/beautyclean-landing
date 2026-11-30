@@ -1213,7 +1213,7 @@ function tdCheckoutFields(fm){
   const fields=(TDS.store&&TDS.store.checkout&&TDS.store.checkout.fields)||{};
   const em=fields.email&&(fields.email.status||fields.email.mode||fields.email);
   if(em==="required"||em==="optional"){
-    const d=el("div","f"); const l=el("label",null,"Email · te enviamos la confirmación de tu compra"); l.htmlFor="cMail"; const i=el("input"); i.type="email"; i.id="cMail"; i.autocomplete="email"; i.placeholder="tu@email.com"; if(form.cMail) i.value=form.cMail;
+    const d=el("div","f"); const l=el("label",null,em==="required"?"Email · te enviamos la confirmación de tu compra":"Email (opcional) · si querés recibir la confirmación"); l.htmlFor="cMail"; const i=el("input"); i.type="email"; i.id="cMail"; i.autocomplete="email"; i.placeholder=em==="required"?"tu@email.com":"Podés dejarlo vacío"; if(form.cMail) i.value=form.cMail;
     const er=el("span","err"); i.addEventListener("input",()=>{form.cMail=i.value; d.classList.remove("bad"); er.textContent="";}); d.append(l,i,er); d.dataset.req=em;
     fm.querySelector("#cTel").parentElement.after(d);
   }
@@ -1284,7 +1284,7 @@ async function tdSubmit(fm,btn){
   const md=fm.querySelector("[data-req=required] #cMail"); if(md&&!/^\S+@\S+\.\S+$/.test(md.value)){ md.parentElement.classList.add("bad"); md.parentElement.querySelector(".err").textContent="Escribí un email válido"; md.focus(); return; }
   { const ti=fm.querySelector("#cTel"); if(ti&&!tdTel(form.cTel)){ ti.parentElement.classList.add("bad"); ti.parentElement.querySelector(".err").textContent="Revisá tu WhatsApp: tiene que ser un celular de Paraguay. Ej.: 0981 123 456"; ti.focus(); return; } }
   const opt=tdOpt(), nm=(form.cNom||"").trim().split(/\s+/);
-  const body=Object.assign({items,tel:(form.cTel||"").replace(/[^\d+]/g,""),name:nm[0],lastName:nm.slice(1).join(" ")||undefined,email:form.cMail||undefined,
+  const body=Object.assign({items,tel:(form.cTel||"").replace(/[^\d+]/g,""),name:nm[0],lastName:nm.slice(1).join(" ")||undefined,email:/^\S+@\S+\.\S+$/.test((form.cMail||"").trim())?form.cMail.trim():undefined,
     cityId:form.cCiu||undefined,direction1:form.cDir,direction2:form.cRef||undefined,shippingMethodId:TDS.ship||undefined,metaContext:TD.metaContext(TDS.icId)},opt&&opt.request?opt.request:{});
   if(body.viaPagopar===undefined) body.viaPagopar=false;
   { const cp=tdCoupon();
