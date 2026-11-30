@@ -830,6 +830,7 @@ footer .flinks a{color:#fff;font-size:14px;text-decoration:underline}
 .cosafe li::before{content:"✓";flex:none;width:20px;height:20px;border-radius:50%;background:#111;color:#fff;font-size:12px;display:grid;place-items:center;margin-top:1px}
 .cilist{margin-top:6px;border:1px solid #C9C9C7;border-radius:14px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.08)}
 .cilist .cihint{margin:0;padding:9px 14px 5px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgba(0,0,0,.6)}
+.cilist .cimore{margin:0;padding:9px 14px;border-top:1px solid #ECEAE6;font-size:13px;color:rgba(0,0,0,.6)}
 .cilist .cinone{margin:0;padding:12px 14px;font-size:14.5px;line-height:1.4;color:#333}
 .ciopt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:0;border-top:1px solid #ECEAE6;background:#fff;font:inherit;font-size:16px;text-align:left;cursor:pointer;color:#000}
 .ciopt b{font-weight:600}.ciopt span{font-size:13px;color:rgba(0,0,0,.6);flex:none}
@@ -1177,6 +1178,9 @@ function tdCheckoutFields(fm){
     const ck=t=>norm(t).replace(/[.,°º]/g," ").replace(/\s+/g," ").trim();
     const L=C.cities.map(c=>{ const d=C.departments.find(x=>x.code===c.departmentCode); return {code:c.code,dep:c.departmentCode,name:tcase(c.name),dn:d?tcase(d.name):"",k:ck(c.name)}; });
     const AL={cde:"ciudad del este",mra:"mariano roque alonso",pjc:"pedro juan caballero",fdo:"fernando",cnel:"coronel",cnl:"coronel",gral:"general",pte:"presidente",sta:"santa",sto:"santo",dr:"doctor"};
+    /* las ciudades más grandes van primero en la lista: hay muchas que empiezan igual ("San…", "Villa…") */
+    const BIG=["asuncion","ciudad del este","luque","san lorenzo","capiata","lambare","fernando de la mora","limpio","nemby","encarnacion","mariano roque alonso","pedro juan caballero","itaugua","villa elisa","san antonio","caaguazu","coronel oviedo","hernandarias","presidente franco","concepcion","villarrica","ita","aregua","villa hayes","minga guazu","j augusto saldivar","ypane","villeta","caacupe","pilar","san ignacio","salto del guaira","villa curuguaty","curuguaty","santa rita","san juan bautista","san estanislao","paraguari","ypacarai","guarambare","horqueta","santa rosa del aguaray","san pedro del ycuamandyyu","san juan nepomuceno","caazapa","filadelfia","ayolas","coronel bogado","hohenau","obligado","tobati","eusebio ayala","piribebuy","carapegua","yaguaron","san bernardino","nueva italia","capiibary","yhu","juan eulogio estigarribia","doctor juan manuel frutos","tomas romero pereira","maria auxiliadora","cambyreta","yby yau","loma plata"];
+    L.forEach(c=>{ const i=BIG.indexOf(c.k); c.r=i<0?999:i; });
     const TOP=["asuncion","san lorenzo","luque","capiata","lambare","ciudad del este"].map(k=>L.find(c=>c.k===k)).filter(Boolean);
     const txt=el("input"); txt.type="text"; txt.id="cCiuTxt"; txt.autocomplete="off"; txt.setAttribute("autocapitalize","words"); txt.placeholder="Escribí tu ciudad. Ej.: San Lorenzo"; txt.setAttribute("role","combobox"); txt.setAttribute("aria-autocomplete","list"); txt.setAttribute("aria-controls","cCiuList"); txt.setAttribute("aria-expanded","false");
     const hid=el("input"); hid.type="hidden"; hid.id="cCiu";
@@ -1187,14 +1191,14 @@ function tdCheckoutFields(fm){
     const hide=()=>{ list.hidden=true; txt.setAttribute("aria-expanded","false"); };
     const upd=()=>{ fm.dispatchEvent(new Event("change")); drawSum(); };
     const setCity=(c,quiet)=>{ form.cCiu=c?c.code:""; form.cDep=c?c.dep:""; hid.value=form.cCiu; dep.value=form.cDep; if(c){ txt.value=c.name; form.cCiuTxt=c.name; clearErr(); } hide(); if(!quiet) upd(); };
-    const find=q=>{ let k=ck(q); if(!k) return TOP; k=k.split(" ").map(w=>AL[w]||w).join(" ");
+    const find=q=>{ let k=ck(q); more=false; if(!k) return TOP; k=k.split(" ").map(w=>AL[w]||w).join(" ");
       const ws=k.split(" "), tok=c=>{ const cw=c.k.split(" "); return ws.every(w=>cw.some(x=>x.startsWith(w))); };
-      const a=L.filter(c=>c.k.startsWith(k)), b=L.filter(c=>!a.includes(c)&&(" "+c.k).includes(" "+k)), d=L.filter(c=>!a.includes(c)&&!b.includes(c)&&(tok(c)||c.k.includes(k))); return a.concat(b,d).slice(0,6); };
-    let cur=[];
+      const a=L.filter(c=>c.k.startsWith(k)), b=L.filter(c=>!a.includes(c)&&(" "+c.k).includes(" "+k)), d=L.filter(c=>!a.includes(c)&&!b.includes(c)&&(tok(c)||c.k.includes(k))); const by=(x,y)=>x.r-y.r; more=a.length+b.length+d.length>6; return a.sort(by).concat(b.sort(by),d.sort(by)).slice(0,6); };
+    let cur=[], more=false;
     const show=()=>{ cur=find(txt.value); list.textContent="";
       if(!cur.length) list.append(el("p","cinone","No encontramos esa ciudad. Probá escribirla de otra forma o elegí la más cercana."));
       else { list.append(el("p","cihint",txt.value.trim()?"Tocá tu ciudad":"Tocá tu ciudad o escribila"));
-        cur.forEach(c=>{ const o=el("button","ciopt"); o.type="button"; o.setAttribute("role","option"); o.append(el("b",null,c.name), el("span",null,c.dep==="00"?"Capital":c.dn)); o.addEventListener("mousedown",e=>e.preventDefault()); o.addEventListener("click",()=>setCity(c)); list.append(o); }); }
+        cur.forEach(c=>{ const o=el("button","ciopt"); o.type="button"; o.setAttribute("role","option"); o.append(el("b",null,c.name), el("span",null,c.dep==="00"?"Capital":c.dn)); o.addEventListener("mousedown",e=>e.preventDefault()); o.addEventListener("click",()=>setCity(c)); list.append(o); }); if(more&&txt.value.trim()) list.append(el("p","cimore","Hay más. Seguí escribiendo el nombre.")); }
       list.hidden=false; txt.setAttribute("aria-expanded","true"); };
     /* en el celular el teclado tapa media pantalla: se sube el campo para que la lista quede a la vista */
     box.style.scrollMarginTop="104px"; const lift=()=>setTimeout(()=>{ if(document.activeElement===txt&&!list.hidden&&window.innerWidth<861) try{ box.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){} },280);
