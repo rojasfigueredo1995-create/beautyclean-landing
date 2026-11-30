@@ -16,6 +16,12 @@ window.TIENDY_CONFIG = {
   BASE: "https://www.tiendy.com.py/api/storefront/v1",
   /* Opcional: slug de cada producto en Tiendy si el nombre no coincide exactamente. */
   SLUGS: {},
+  /* Código fijo de cada producto en Tiendy (no cambia aunque se le cambie el nombre o el enlace). Verificado el 30/11/2026. */
+  IDS: { retinol:"cmwvgvdjp0087vhe1u4b4yuv8", althea147:"cmwvgvdjx0089vhe1kfrzt3bz", lipshot:"cmwvgvdk2008bvhe194i921oc", ojos:"cmwvgvdkb008dvhe1f7yxkyzu",
+    beevenom:"cmwvgvdki008fvhe140qy80qn", celimax:"cmwvgvdkn008hvhe1ms87wydx", althea345:"cmwvgvdks008jvhe147ooheqs", manchas:"cmwvgvdky008lvhe19m7czakh",
+    pdrn:"cmwvgvdl3008nvhe1nqdx19td", pestanas:"cmwvgvdl7008pvhe1or99ynpa", cepillo:"cmwvgvdla008rvhe1jmnrh3yc", balsamo:"cmwvgvdle008tvhe1hc7bd3pa", base:"cmwvgvdlm008vvhe1sx0ox365",
+    "bump-lipshot":"cmwvot6oi0010hmho4khs4dz9", "bump-pestanas":"cmwvot6o7000yhmhodtotfb8c", "bump-beevenom":"cmwvot6o0000whmho0d85npkb",
+    "bump-balsamo":"cmwvot6nr000uhmhog4m70xe4", "bump-pdrn":"cmwvot6nh000shmho7xgirrn2", "bump-althea147":"cmwvot6ms000qhmhoiig9w1wz" },
   /* WhatsApp de Beauty Clean para todos los botones de la página. Vacío = usa el número cargado en la tienda de Tiendy. */
   WA: "0992549957",
   /* Ruleta de premios. on:false la apaga. Cada premio es un cupón creado en Tiendy → Promociones → Cupones.
@@ -100,8 +106,14 @@ window.TIENDY_CONFIG = {
   async function solveAltcha(){
     const challenge = await req("/altcha/challenge");
     if (!altchaLib){
-      const [pow, pb] = await Promise.all([ import("https://cdn.jsdelivr.net/npm/altcha-lib@2.6.0/dist/esm/v2/pow.js"), import("https://cdn.jsdelivr.net/npm/altcha-lib@2.6.0/dist/esm/v2/algorithms/web/pbkdf2.js") ]);
-      altchaLib = { solveChallenge: pow.solveChallenge, deriveKey: pb.deriveKey };
+      /* La librería de verificación va copiada en esta misma página (no depende de terceros); el CDN queda de respaldo. */
+      let m = null;
+      try { m = await import(new URL("altcha-2.6.0.js", location.origin + location.pathname).href); } catch (e) { m = null; }
+      if (!m || typeof m.solveChallenge !== "function" || typeof m.deriveKey !== "function"){
+        const [pow, pb] = await Promise.all([ import("https://cdn.jsdelivr.net/npm/altcha-lib@2.6.0/dist/esm/v2/pow.js"), import("https://cdn.jsdelivr.net/npm/altcha-lib@2.6.0/dist/esm/v2/algorithms/web/pbkdf2.js") ]);
+        m = { solveChallenge: pow.solveChallenge, deriveKey: pb.deriveKey };
+      }
+      altchaLib = { solveChallenge: m.solveChallenge, deriveKey: m.deriveKey };
     }
     const solution = await altchaLib.solveChallenge({ challenge, deriveKey: altchaLib.deriveKey, timeout: 90000 });
     if (!solution) throw new TiendyError(403, { code: "ALTCHA_TIMEOUT", message: "No se pudo completar la verificación. Probá de nuevo." });
@@ -1110,10 +1122,17 @@ const RUTINAS=[
 
 /* Productos sin stock: no se venden, no se ofrecen ni se regalan. El contorno de ojos volvió el 28/11. */
 const SIN_STOCK=new Set([]);
-for(const id of SIN_STOCK){ const i=P.findIndex(p=>p.id===id); if(i>=0) P.splice(i,1); delete byId[id]; }
-for(let i=BEST.length-1;i>=0;i--) if(SIN_STOCK.has(BEST[i])) BEST.splice(i,1);
-Object.values(RUT).forEach(r=>{ if(r.comp) r.comp=r.comp.filter(c=>!SIN_STOCK.has(c)); });
-RUTINAS.forEach(r=>{ r.ids=r.ids.filter(c=>!SIN_STOCK.has(c)); });
+/* Saca productos de toda la página (catálogo, más pedidos, rutinas, combinaciones). Se usa al cargar con la lista de arriba
+   y también cuando la tienda avisa que un producto se quedó sin stock o dejó de estar a la venta. Devuelve cuántos sacó. */
+function quitarProductos(ids){
+  const S=new Set([...ids].filter(id=>byId[id])); if(!S.size) return 0;
+  for(const id of S){ const i=P.findIndex(p=>p.id===id); if(i>=0) P.splice(i,1); delete byId[id]; }
+  for(let i=BEST.length-1;i>=0;i--) if(S.has(BEST[i])) BEST.splice(i,1);
+  Object.values(RUT).forEach(r=>{ if(r.comp) r.comp=r.comp.filter(c=>!S.has(c)); });
+  RUTINAS.forEach(r=>{ r.ids=r.ids.filter(c=>!S.has(c)); });
+  return S.size;
+}
+quitarProductos(SIN_STOCK);
 
 /* packs como en la tienda: 2 u. 30% menos, 3 u. 35% menos + cepillo de regalo */
 const packPriceLocal=(p,n)=>n===1?p.price:n===2?Math.round(p.price*2*0.7):Math.round(p.price*3*0.65);
@@ -1128,13 +1147,37 @@ let photos={}, canEdit=false, assets=null, db=null;
 const TDS={ready:false,map:{},store:null,cities:null,qp:{},ship:null,icId:null};
 const norm=s=>(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\s+/g," ").trim();
 function tdMatch(list){
-  const slugs=(window.TIENDY_CONFIG||{}).SLUGS||{};
-  P.forEach(p=>{ let t=null;
-    if(slugs[p.id]) t=list.find(x=>x.slug===slugs[p.id]);
-    if(!t){ const k=norm(p.name); t=list.find(x=>norm(x.name)===k); }
+  /* Cada producto se busca primero por su código fijo de la tienda (no cambia aunque se le cambie el nombre),
+     después por el enlace y por último por el nombre. */
+  const cfg=window.TIENDY_CONFIG||{}, slugs=cfg.SLUGS||{}, ids=cfg.IDS||{};
+  const find=(key,name)=>{ let t=null;
+    if(ids[key]) t=list.find(x=>String(x.id)===String(ids[key]));
+    if(!t&&slugs[key]) t=list.find(x=>x.slug===slugs[key]);
+    if(!t){ const k=norm(name); t=list.find(x=>norm(x.name)===k); }
+    return t||null; };
+  TDS.map={};
+  P.forEach(p=>{ const t=find(p.id,p.name);
     if(t) TDS.map[p.id]={productId:t.id,slug:t.slug,img:TD.imageOf(t),skus:t.skus||null,item:t};
   });
-  if(typeof BUMPS!=="undefined") Object.entries(BUMPS).forEach(([k,b])=>{ const t=list.find(x=>norm(x.name)===norm(b.n)); if(t) TDS.map["bump-"+k]={productId:t.id,slug:t.slug,img:TD.imageOf(t),skus:t.skus||null,item:t,bump:true}; });
+  if(typeof BUMPS!=="undefined") Object.entries(BUMPS).forEach(([k,b])=>{ const t=find("bump-"+k,b.n); if(t) TDS.map["bump-"+k]={productId:t.id,slug:t.slug,img:TD.imageOf(t),skus:t.skus||null,item:t,bump:true}; });
+}
+/* ¿La tienda dice que este producto no se puede comprar ahora? (sin stock, pausado o no disponible) */
+const tdOut=st=>/AGOTAD|SIN.?STOCK|OUT.?OF|INACTIV|ARCHIV|BORRADOR|PAUSAD/i.test(String(st||""));
+function tdSinStock(m){
+  try{ const it=m.item||{}; if(it.purchasable===false||tdOut(it.status)) return true;
+    const sk=m.skus||[]; return sk.length>0&&sk.every(s=>tdOut(s.status)||s.stock===0||s.stock==="0"); }catch(e){ return false; }
+}
+/* Con la lista de la tienda en la mano: lo que está sin stock o ya no está a la venta se saca de la página (y del carrito),
+   así nadie arma un pedido que la tienda va a rechazar. Si faltara más de la mitad, se asume un problema de la tienda y no se toca nada. */
+function tdStockSync(){
+  try{
+    const fuera=P.filter(p=>!TDS.map[p.id]||tdSinStock(TDS.map[p.id])).map(p=>p.id);
+    Object.keys(TDS.map).filter(k=>k.startsWith("bump-")&&tdSinStock(TDS.map[k])).forEach(k=>{ delete TDS.map[k]; });
+    if(!fuera.length||fuera.length>P.length/2||typeof quitarProductos!=="function") return;
+    const antes=cart.length; cart=cart.filter(l=>!fuera.includes(l.id));
+    quitarProductos(fuera); fuera.forEach(id=>{ delete TDS.map[id]; });
+    if(cart.length!==antes){ bump=false; saveCart(); }
+  }catch(e){ console.warn("stock:",e&&e.message); }
 }
 function skuFor(id,tone){
   const m=TDS.map[id]; if(!m||!m.skus||!m.skus.length) return undefined;
@@ -1142,7 +1185,7 @@ function skuFor(id,tone){
   return (m.skus.find(s=>s.status!=="AGOTADO"&&s.status!=="inactive"&&s.stock!==0)||m.skus[0]).id;
 }
 function tdItems(){
-  const lines=cart.map(l=>({id:l.id,tone:l.tone,n:l.n})); if(bump&&BUMP.id) lines.push({id:"bump-"+BUMP.id,tone:null,n:1});
+  const lines=cart.map(l=>({id:l.id,tone:l.tone,n:l.n})); if(bump&&BUMP.id&&TDS.map["bump-"+BUMP.id]) lines.push({id:"bump-"+BUMP.id,tone:null,n:1});
   if(lines.some(l=>!TDS.map[l.id])) return null;
   return lines.map(l=>{const it={productId:TDS.map[l.id].productId,quantity:l.n}; const s=skuFor(l.id,l.tone); if(s) it.skuId=s; return it;});
 }
@@ -1182,6 +1225,7 @@ async function tdInit(attempt){
       if(s){ const pr=s.salePrice||s.price; if(pr){ if(s.salePrice&&s.price>s.salePrice) p.cmp=s.price; p.price=pr; } }
     }catch(e){} }));
     TDS.ready=Object.keys(TDS.map).length>0;
+    if(TDS.ready) tdStockSync();
     TD.loadPixel(store); tdSeen="";
     rerender(); tdTrack();
   }catch(e){ console.warn("Tiendy no disponible:",e&&e.message);
@@ -1317,7 +1361,7 @@ async function tdSum(S){
 let ckKey=null, ckSig=null;
 async function tdSubmit(fm,btn){
   const box=fm.querySelector(".tderr"), say=t=>{ if(box) box.textContent=t; };
-  const items=tdItems(); if(!items){ say("Algunos productos de tu carrito todavía no están cargados en la tienda."); return; }
+  const items=tdItems(); if(!items){ say("Uno de los productos de tu carrito no está disponible en este momento. Quitalo del carrito para seguir, o pedí por WhatsApp con el enlace de abajo."); const wm=fm.querySelector(".wamini"); if(wm) wm.hidden=false; return; }
   const md=fm.querySelector("[data-req=required] #cMail"); if(md&&!/^\S+@\S+\.\S+$/.test(md.value)){ md.parentElement.classList.add("bad"); md.parentElement.querySelector(".err").textContent="Escribí un email válido"; md.focus(); return; }
   { const ti=fm.querySelector("#cTel"); if(ti&&!tdTel(form.cTel)){ ti.parentElement.classList.add("bad"); ti.parentElement.querySelector(".err").textContent="Revisá tu WhatsApp: tiene que ser un celular de Paraguay. Ej.: 0981 123 456"; ti.focus(); return; } }
   const opt=tdOpt(), nm=(form.cNom||"").trim().split(/\s+/);
@@ -2103,7 +2147,9 @@ const BUMPS={
  lipshot:{n:"Lip Shot · Precio especial en tu pedido",why:"Labios hidratados y suaves, antes del labial o antes de dormir."}
 };
 const BUMP_FOR={retinol:"althea147",celimax:"althea147",pdrn:"althea147",althea147:"pdrn",althea345:"pdrn",manchas:"pdrn",beevenom:"balsamo",balsamo:"beevenom",cepillo:"beevenom",lipshot:"pestanas",base:"lipshot",pestanas:"lipshot",ojos:"pestanas"};
-function bumpPick(){ const ids=cart.map(l=>l.id); for(const l of cart){ const b=BUMP_FOR[l.id]; if(b&&!ids.includes(b)&&byId[b]) return b; } return Object.keys(BUMPS).find(b=>!ids.includes(b)&&byId[b])||null; }
+/* Una oferta solo se ofrece si su producto sigue a la venta y, con la tienda conectada, si la oferta existe en la tienda. */
+function bumpOk(b){ if(!byId[b]) return false; try{ if(typeof TDS!=="undefined"&&TDS.ready&&!TDS.map["bump-"+b]) return false; }catch(e){} return true; }
+function bumpPick(){ const ids=cart.map(l=>l.id); for(const l of cart){ const b=BUMP_FOR[l.id]; if(b&&!ids.includes(b)&&bumpOk(b)) return b; } return Object.keys(BUMPS).find(b=>!ids.includes(b)&&bumpOk(b))||null; }
 function bumpBase(){ const l=cart.find(l=>BUMP_FOR[l.id]===bumpPick()); return l?byId[l.id]:null; }
 /* Precio de la oferta: el que tiene ese producto en la tienda (así la página nunca muestra otro precio que el que se cobra);
    si la tienda todavía no respondió, el de esta lista. Las ofertas solo se muestran en el checkout, sobre un pedido ya armado. */
