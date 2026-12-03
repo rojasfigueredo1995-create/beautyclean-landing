@@ -978,6 +978,15 @@ footer .flinks a{color:#fff;font-size:14px;text-decoration:underline}
 .batag{position:absolute;top:12px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:600;border-radius:999px;padding:5px 10px;pointer-events:none}
 .batag.l{left:12px}.batag.r{right:12px}
 .ba figcaption{margin-top:8px;color:#625D58;font-size:14px}
+
+/* oferta del pedido con clip */
+.bump .bimg.hasv{aspect-ratio:1/1}
+.bump .bimg video{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
+.bump .bimg .bpk{position:absolute;left:12px;bottom:12px;width:78px;height:78px;border-radius:14px;border:2px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.28);object-fit:cover;background:#fff}
+.bump .bimg .bcap{position:absolute;left:102px;right:12px;bottom:12px;color:#fff;font-size:13.5px;font-weight:600;line-height:1.3;text-shadow:0 1px 8px rgba(0,0,0,.75)}
+.bump .bimg.hasv::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(transparent,rgba(0,0,0,.5));pointer-events:none}
+.bump .bimg.hasv .bpk,.bump .bimg.hasv .bcap{z-index:1}
+@media (min-width:700px){.bump .bimg.hasv{aspect-ratio:auto}}
 </style>
 
 <header class="hdr gut" id="hdr">
@@ -2188,6 +2197,7 @@ const BUMPS={
  pestanas:{n:"Pestañas magnéticas · Precio especial en tu pedido",why:"Sin pegamento y reutilizables: realzá tu mirada para cualquier ocasión."},
  lipshot:{n:"Lip Shot · Precio especial en tu pedido",why:"Labios hidratados y suaves, antes del labial o antes de dormir."}
 };
+Object.entries({"althea147": {"vid": "bump-althea147-v", "cap": "Así se usa: una capa fina al final de tu rutina"}, "balsamo": {"vid": "bump-balsamo-v", "cap": "Así se usa: pasadas suaves sobre la piel"}, "beevenom": {"vid": "bump-beevenom-v", "cap": "Así se usa: a toquecitos y con un masaje suave"}, "pestanas": {"vid": "bump-pestanas-v", "cap": "Así se colocan: sin pegamento, en segundos"}, "lipshot": {"vid": "bump-lipshot-v", "cap": "Así se usa: una capa sobre los labios"}, "pdrn": {"vid": "bump-pdrn-v", "cap": "Así viene: frasco con gotero, unas gotas antes de tu crema"}}).forEach(([k,o])=>{ if(BUMPS[k]) Object.assign(BUMPS[k],o); });
 const BUMP_FOR={retinol:"althea147",celimax:"althea147",pdrn:"althea147",althea147:"pdrn",althea345:"pdrn",manchas:"pdrn",beevenom:"balsamo",balsamo:"beevenom",cepillo:"beevenom",lipshot:"pestanas",base:"lipshot",pestanas:"lipshot",ojos:"pestanas"};
 /* Una oferta solo se ofrece si su producto sigue a la venta y, con la tienda conectada, si la oferta existe en la tienda. */
 function bumpOk(b){ if(!byId[b]) return false; try{ if(typeof TDS!=="undefined"&&TDS.ready&&!TDS.map["bump-"+b]) return false; }catch(e){} return true; }
@@ -2218,7 +2228,7 @@ function viewCheckout(app){
     /* Oferta del pedido: grande y clara. Los dos precios son reales: lo que sale comprado aparte y lo que sale sumado a este pedido. */
     const bl=el("label","bump"); bl.htmlFor="cBump"; bl.classList.toggle("on",bump);
     bl.append(el("span","bk","OFERTA SOLO EN ESTE PEDIDO"));
-    const th=el("span","bimg"); { const im=el("img"); im.alt=nm; if(typeof sceneInto==="function"&&PACKS.has(bid)) sceneInto(im,bid,"card",0,0,true); else im.src=bid+"-0.jpg"; th.append(im); }
+    const th=el("span","bimg"); { const im=el("img"); im.alt=nm; if(typeof sceneInto==="function"&&PACKS.has(bid)) sceneInto(im,bid,"card",0,0,true); else im.src=bid+"-0.jpg"; const bv=(window.__perf&&window.__perf.l>=2)?null:BUMPS[bid].vid; if(bv){ const v=el("video"); v.muted=true; v.loop=true; v.autoplay=true; v.playsInline=true; ["muted","loop","autoplay","playsinline"].forEach(a=>v.setAttribute(a,"")); v.preload="metadata"; v.poster=bv+".jpg"; v.src=bv+".mp4"; v.setAttribute("aria-label",BUMPS[bid].cap||nm); th.classList.add("hasv"); im.className="bpk"; th.append(v,im); if(BUMPS[bid].cap) th.append(el("span","bcap",BUMPS[bid].cap)); const pl=()=>{ const q=v.play(); if(q&&q.catch) q.catch(()=>{}); }; setTimeout(pl,60); } else th.append(im); }
     if(ahorro>0) th.append(el("span","bsave","Ahorrás "+gs(ahorro)));
     const tx=el("span","btx");
     const t=el("b"); t.append(document.createTextNode("Sumá "+nm+" por solo "), el("strong",null,gs(BUMP.price))); tx.append(t);
