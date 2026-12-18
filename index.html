@@ -54,7 +54,7 @@ window.TIENDY_CONFIG = {
     beevenom:"cmwvgvdki008fvhe140qy80qn", celimax:"cmwvgvdkn008hvhe1ms87wydx", althea345:"cmwvgvdks008jvhe147ooheqs", manchas:"cmwvgvdky008lvhe19m7czakh",
     pdrn:"cmwvgvdl3008nvhe1nqdx19td", pestanas:"cmwvgvdl7008pvhe1or99ynpa", cepillo:"cmwvgvdla008rvhe1jmnrh3yc", balsamo:"cmwvgvdle008tvhe1hc7bd3pa", base:"cmwvgvdlm008vvhe1sx0ox365",
     "bump-lipshot":"cmwvot6oi0010hmho4khs4dz9", "bump-pestanas":"cmwvot6o7000yhmhodtotfb8c", "bump-beevenom":"cmwvot6o0000whmho0d85npkb",
-    "bump-balsamo":"cmwvot6nr000uhmhog4m70xe4", "bump-pdrn":"cmwvot6nh000shmho7xgirrn2", "bump-althea147":"cmwvot6ms000qhmhoiig9w1wz" },
+    "bump-balsamo":"cmwvot6nr000uhmhog4m70xe4", "bump-pdrn":"cmwvot6nh000shmho7xgirrn2", "bump-althea147":"cmwvot6ms000qhmhoiig9w1wz", "gift-cepillo":"cmxtjxla40039oyxi5wm61dcv", "gift-celimax":"cmxtjyitk003eoyxi9016li8o" },
   /* WhatsApp de Beauty Clean para todos los botones de la página. Vacío = usa el número cargado en la tienda de Tiendy. */
   WA: "0992549957",
   /* Ruleta de premios. on:false la apaga. Cada premio es un cupón creado en Tiendy → Promociones → Cupones.
@@ -1215,6 +1215,8 @@ function tdMatch(list){
     if(t) TDS.map[p.id]={productId:t.id,slug:t.slug,img:TD.imageOf(t),skus:t.skus||null,item:t};
   });
   if(typeof BUMPS!=="undefined") Object.entries(BUMPS).forEach(([k,b])=>{ const t=find("bump-"+k,b.n); if(t) TDS.map["bump-"+k]={productId:t.id,slug:t.slug,img:TD.imageOf(t),skus:t.skus||null,item:t,bump:true}; });
+  /* Regalos de los packs que existen como producto en la tienda (van dentro de un combo): solo por su código fijo. */
+  Object.keys(ids).filter(k=>k.startsWith("gift-")).forEach(k=>{ const t=list.find(x=>String(x.id)===String(ids[k])); if(t) TDS.map[k]={productId:t.id,slug:t.slug,img:TD.imageOf(t),skus:t.skus||null,item:t,gift:true}; });
   /* Extra "envío exprés + paquete seguro": por nombre exacto. */
   try{ const kx=norm(XPRS.n), t=list.find(x=>norm(x.name)===kx); if(t) TDS.map.xp={productId:t.id,slug:t.slug,img:null,skus:t.skus||null,item:t,extra:true}; }catch(e){}
 }
@@ -1245,6 +1247,12 @@ function tdItems(){
   const lines=cart.map(l=>({id:l.id,tone:l.tone,n:l.n})); if(bump&&BUMP.id&&TDS.map["bump-"+BUMP.id]) lines.push({id:"bump-"+BUMP.id,tone:null,n:1});
   if(xpOn&&xpOk()) lines.push({id:"xp",tone:null,n:1});
   if(lines.some(l=>!TDS.map[l.id])) return null;
+  /* Regalos de los packs: cada regalo viaja como una línea aparte del pedido (la tienda lo cobra dentro del combo, a precio del pack).
+     Va UNA línea por pack con regalo: juntos en una sola línea la tienda cobra el segundo.
+     TDS.noGift: carrito para el que la tienda cotizó más caro con el regalo que sin él (no se manda). */
+  { const sg=JSON.stringify(cart.map(l=>[l.id,l.n])); if(TDS.noGift!==sg){ cart.forEach(l=>{ if(l.special!=null) return; const p=byId[l.id]||{};
+      if(l.n===3&&TDS.map["gift-cepillo"]) lines.push({id:"gift-cepillo",tone:null,n:1});
+      if(l.n===2&&p.pack2&&/Celimax/i.test(p.pack2)&&TDS.map["gift-celimax"]) lines.push({id:"gift-celimax",tone:null,n:1}); }); } }
   return lines.map(l=>{const it={productId:TDS.map[l.id].productId,quantity:l.n}; const s=skuFor(l.id,l.tone); if(s) it.skuId=s; return it;});
 }
 const tdContents=items=>(items||[]).map(i=>({id:String(i.productId),quantity:i.quantity}));
@@ -1399,11 +1407,14 @@ async function tdSum(S){
     let q=await Q(Object.assign({},base,TDS.ship?{shippingMethodId:TDS.ship}:{}));
     const av=q.availableShippingMethodIds||[];
     if(av.length&&!av.includes(TDS.ship)){ TDS.ship=av[0]; q=await Q(Object.assign({},base,{shippingMethodId:TDS.ship})); }
+    /* Seguro: si con el regalo la tienda cobra más que sin él, el pedido va sin la línea del regalo (nunca se cobra un regalo). */
+    { const gk=Object.keys(TDS.map).filter(k=>k.startsWith("gift-")).map(k=>TDS.map[k].productId);
+      if(base.items.some(i=>gk.includes(i.productId))){ try{ const it0=base.items.filter(i=>!gk.includes(i.productId)); const q0=await Q(Object.assign({},base,{items:it0},TDS.ship?{shippingMethodId:TDS.ship}:{})); if(q0&&typeof q0.total==="number"&&q.total>q0.total){ TDS.noGift=JSON.stringify(cart.map(l=>[l.id,l.n])); base.items=it0; q=q0; } }catch(e){} } }
     if(seq!==tdQuoteSeq||!S.isConnected) return;
     TDS.cpOk=!!(cp&&!cpMsg); if(TDS.cpOk) base.couponCode=cp.code;
     S.querySelectorAll(".row.e,.row.t,.row.q,.stockw").forEach(n=>n.remove());
     const row=(a,b,c)=>{const r=el("div","row "+(c||"q")); r.append(el("span",null,a),el("span",null,b)); S.append(r);};
-    if(q.bundleSavings) row("Ahorro por packs","− "+gs(q.bundleSavings));
+    { let gv=0; try{ Object.keys(TDS.map).filter(k=>k.startsWith("gift-")).forEach(k=>{ const m=TDS.map[k]; base.items.filter(x=>x.productId===m.productId).forEach(i=>{ gv+=(Number(m.item.salePrice||m.item.price)||0)*i.quantity; }); }); }catch(e){} const sv=(q.bundleSavings||0)-gv; if(sv>0) row("Ahorro por packs","− "+gs(sv)); }
     if(q.couponDiscount) row(TDS.cpOk?"Tu premio · "+(cp.row||cp.t):"Cupón","− "+gs(q.couponDiscount));
     else if(TDS.cpOk) row("Tu premio",cp.t);
     if(cpMsg) S.append(el("p","note stockw",cpMsg));
